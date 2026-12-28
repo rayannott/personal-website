@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Airat Valiullin</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <meta name="description" content="Airat Valiullin — Software & Cloud Engineer. Personal business card.">
+  <meta name="description" content="Airat Valiullin — Software Engineer. Personal business card.">
   <meta name="theme-color" content="#0a0a0f">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,29 +14,20 @@
 </head>
 <body>
 
-  <canvas id="particles-canvas"></canvas>
+  <canvas id="particles-canvas" aria-hidden="true"></canvas>
 
   <main class="scene">
     <div class="card-container" id="card-container">
-      <div class="card-glass-blur"></div>
       <div class="card" id="card">
-
-        <!-- Edge glow (sits behind both faces in 3D space) -->
-        <div class="card-edge-glow"></div>
 
         <!-- Front Face -->
         <div class="card-face card-front">
-          <div class="holo-overlay"></div>
-          <div class="specular-highlight"></div>
-          <div class="noise-overlay"></div>
           <div class="card-content">
-            <div class="monogram" aria-label="AV">
-              <svg class="monogram-svg" viewBox="0 0 100 36" role="img">
-                <path class="mono-stroke mono-a-left"  d="M 4 34 L 20 2" />
-                <path class="mono-stroke mono-a-right" d="M 20 2 L 36 34" />
-                <path class="mono-stroke mono-a-bar"   d="M 11 22 L 29 22" />
-                <path class="mono-stroke mono-v-left"  d="M 64 2 L 80 34" />
-                <path class="mono-stroke mono-v-right" d="M 80 34 L 96 2" />
+            <div class="monogram">
+              <svg class="monogram-svg" viewBox="0 0 100 36" role="img" aria-label="AV">
+                <path pathLength="1" d="M4 34 20 2 36 34" />
+                <path pathLength="1" d="M11 22H29" />
+                <path pathLength="1" d="M64 2 80 34 96 2" />
               </svg>
               <div class="monogram-tooltip">Musician and hobbyist programmer. Check out my <b>GitHub</b> for more.</div>
             </div>
@@ -47,8 +38,7 @@
         </div>
 
         <!-- Back Face -->
-        <div class="card-face card-back">
-          <div class="noise-overlay"></div>
+        <div class="card-face card-back" inert>
           <div class="card-content">
             <div class="back-section">
               <h2>Contact</h2>
@@ -57,10 +47,11 @@
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                   me@airatvaliullin.com
                 </a>
-                <button class="copy-email-btn" data-email="me@airatvaliullin.com" aria-label="Copy email" title="Copy email">
+                <button type="button" class="copy-email-btn" aria-label="Copy email" title="Copy email">
                   <svg class="copy-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   <svg class="check-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 </button>
+                <span class="copy-status" role="status"></span>
               </div>
             </div>
 
@@ -82,28 +73,25 @@
                 <a href="https://gist.github.com/rayannott/fd3e36c245b51f3e4ded29df8c15da30" target="_blank" rel="noopener" aria-label="WhatsApp">
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.14-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.6.14-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.58c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.14.2 2.1 3.2 5.08 4.49.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35Zm-5.42 7.4h-.02a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37A9.86 9.86 0 0 1 2.12 12a9.9 9.9 0 0 1 9.9-9.9 9.87 9.87 0 0 1 7 2.9 9.83 9.83 0 0 1 2.9 7 9.9 9.9 0 0 1-9.87 9.88Zm8.41-18.27A11.82 11.82 0 0 0 12.05.1 11.87 11.87 0 0 0 1.93 17.9L0 24l6.26-1.64a11.85 11.85 0 0 0 5.67 1.44h.01A11.88 11.88 0 0 0 24 12a11.8 11.8 0 0 0-3.54-8.49Z"/></svg>
                 </a>
-                <!-- <a href="https://airatvaliullin.com" target="_blank" rel="noopener" aria-label="Website">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                </a> -->
               </div>
             </div>
 
             <div class="back-section">
               <h2>Skills</h2>
               <div class="skills-chips">
-                <span class="chip" style="--i:0">python</span>
-                <span class="chip" style="--i:1">web</span>
-                <span class="chip" style="--i:2">maths</span>
-                <span class="chip" style="--i:3">aws</span>
-                <span class="chip" style="--i:4">docker</span>
-                <span class="chip" style="--i:5">k8s</span>
-                <span class="chip" style="--i:6">linux</span>
-                <span class="chip" style="--i:7">iot</span>
-                <span class="chip" style="--i:8">sql</span>
-                <span class="chip" style="--i:9">nosql</span>
-                <span class="chip" style="--i:10">ci/cd</span>
-                <span class="chip" style="--i:11">observability</span>
-                <span class="chip" style="--i:12">testing</span>
+                <span class="chip">python</span>
+                <span class="chip">web</span>
+                <span class="chip">maths</span>
+                <span class="chip">aws</span>
+                <span class="chip">docker</span>
+                <span class="chip">k8s</span>
+                <span class="chip">linux</span>
+                <span class="chip">iot</span>
+                <span class="chip">sql</span>
+                <span class="chip">nosql</span>
+                <span class="chip">ci/cd</span>
+                <span class="chip">observability</span>
+                <span class="chip">testing</span>
               </div>
             </div>
           </div>
@@ -116,6 +104,5 @@
 
   <script src="js/particles.js"></script>
   <script src="js/card.js"></script>
-  <script src="js/typing.js"></script>
 </body>
 </html>

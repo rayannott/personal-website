@@ -1,309 +1,171 @@
-/* ───────────────────────────────────────────
-   Reset & Base
-   ─────────────────────────────────────────── */
-
 *,
 *::before,
 *::after {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
-}
-
-html, body {
-  height: 100%;
-  overflow: hidden;
 }
 
 body {
-  font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
   background: #0a0a0f;
   color: #e0e0e8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  animation: ambientPulse 25s ease-in-out infinite;
 }
 
-@keyframes ambientPulse {
-  0%, 100% { background-color: #0a0a0f; }
-  33%      { background-color: #0d0a14; }
-  66%      { background-color: #080c12; }
+button {
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
 }
 
-/* ───────────────────────────────────────────
-   Particle Canvas (behind everything)
-   ─────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid #8bb8e0;
+  outline-offset: 3px;
+}
 
 #particles-canvas {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 0;
   pointer-events: none;
 }
 
-/* ───────────────────────────────────────────
-   Scene & Card Container
-   ─────────────────────────────────────────── */
-
 .scene {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  perspective: 1200px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 16px;
+  overflow: clip;
 }
 
 .card-container {
-  /* Pointer position (0-1) published by card.js; drives the holographic
-     sheen, the specular spot and the prismatic edge hue. */
+  width: min(420px, 100%);
+  perspective: 1200px;
+  cursor: pointer;
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+/* Both faces size the same grid cell. Only the faces rotate during a flip. */
+.card {
   --mx: 0.5;
   --my: 0.5;
-  --edge-hue: 0deg;
-  --card-radius: 16px;
-
-  position: relative;
-  width: 420px;
-  height: 260px;
-  cursor: pointer;
-  /* entrance animation */
-  animation: cardEntrance 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  opacity: 0;
-}
-
-/* Frosted-glass blur layer. Lives outside the preserve-3d card
-   so that backdrop-filter actually works (browsers disable it
-   inside a preserve-3d parent). */
-.card-glass-blur {
-  position: absolute;
-  inset: -4px;
-  border-radius: calc(var(--card-radius) + 4px);
-  backdrop-filter: blur(48px) saturate(1.3);
-  -webkit-backdrop-filter: blur(48px) saturate(1.3);
-  background: rgba(15, 15, 30, 0.1);
-  pointer-events: none;
-}
-
-.card {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 260px;
   transform-style: preserve-3d;
-  will-change: transform;
-  pointer-events: none;
+  transform: rotateX(calc((0.5 - var(--my)) * 20deg))
+             rotateY(calc((var(--mx) - 0.5) * 20deg));
 }
-
-/* ───────────────────────────────────────────
-   Card Faces (shared)
-   ─────────────────────────────────────────── */
 
 .card-face {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  border-radius: var(--card-radius);
-  pointer-events: auto;
-  /* Liquid-glass surface: light refraction gradient over tinted base */
-  background:
-    linear-gradient(
-      170deg,
-      rgba(255, 255, 255, 0.1) 0%,
-      rgba(255, 255, 255, 0.03) 40%,
-      rgba(0, 0, 0, 0.08) 100%
-    ),
-    linear-gradient(
-      135deg,
-      rgba(25, 25, 50, 0.52),
-      rgba(18, 18, 40, 0.58)
-    );
+  border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
     0 25px 60px rgba(0, 0, 0, 0.45),
     0 0 30px rgba(80, 100, 180, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
-}
-
-.card-back {
-  transform: rotateY(180deg);
-  background:
-    linear-gradient(
-      170deg,
-      rgba(255, 255, 255, 0.05) 0%,
-      rgba(255, 255, 255, 0.01) 40%,
-      transparent 100%
-    ),
-    linear-gradient(135deg, rgb(18, 18, 34), rgb(14, 14, 30));
-}
-
-/* Some browsers leak backfaces in preserve-3d scenes.
-   Explicit visibility switching avoids front-face bleed-through. */
-.card-front {
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
   transform: rotateY(0deg);
-  /* Keeps the front-face children in 3D space so they can be pushed
-     towards the viewer at different depths (see Layered Depth below). */
-  transform-style: preserve-3d;
 }
 
-.card-front .card-content {
-  transform-style: preserve-3d;
-}
+.card-front[inert] { transform: rotateY(180deg); }
+.card-back[inert] { transform: rotateY(-180deg); }
 
-.card:not(.is-flipped) .card-back {
-  visibility: hidden;
-}
-
-.card.is-flipped .card-front {
-  visibility: hidden;
+@media (prefers-reduced-motion: no-preference) {
+  .card-container { animation: enter 0.6s ease-out; }
+  .card { transition: transform 180ms ease-out; }
+  .card-face { transition: transform 550ms ease-in-out; }
+  .social-links a:hover { transform: translateY(-2px); }
 }
 
 .card-content {
   position: relative;
-  z-index: 10;
   width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 32px 36px;
 }
 
-.card-content a {
-  position: relative;
-  z-index: 11;
-  cursor: pointer;
+.flip-hint {
+  padding: 3px 4px;
+  font-size: 11px;
+  color: rgba(235, 235, 255, 0.55);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
 }
 
-/* ───────────────────────────────────────────
-   Holographic Overlay
-   ─────────────────────────────────────────── */
+.flip-hint:hover,
+.flip-hint:focus-visible {
+  color: white;
+}
 
-/* Shared geometry for the three stacked light / texture layers. */
-.holo-overlay,
-.specular-highlight,
-.noise-overlay {
+/* Front */
+.card-front {
+  justify-content: center;
+  text-align: center;
+  background:
+    linear-gradient(170deg, #ffffff1a, #ffffff08 40%, #00000014),
+    linear-gradient(135deg, #121223eb, #0f0f20f2);
+}
+
+.card-front::before,
+.card-front::after {
+  content: '';
   position: absolute;
   inset: 0;
-  border-radius: var(--card-radius);
+  border-radius: inherit;
   pointer-events: none;
-}
-
-.holo-overlay {
-  z-index: 3;
-  background: linear-gradient(
-    125deg,
-    rgba(255, 0, 0, 0.08) 0%,
-    rgba(255, 154, 0, 0.08) 10%,
-    rgba(208, 222, 33, 0.08) 20%,
-    rgba(79, 220, 74, 0.08) 30%,
-    rgba(63, 218, 216, 0.08) 40%,
-    rgba(47, 201, 226, 0.08) 50%,
-    rgba(28, 127, 238, 0.08) 60%,
-    rgba(95, 21, 242, 0.08) 70%,
-    rgba(186, 12, 248, 0.08) 80%,
-    rgba(251, 7, 217, 0.08) 90%,
-    rgba(255, 0, 0, 0.08) 100%
-  );
-  background-size: 200% 200%;
-  background-position: calc(var(--mx) * 100%) calc(var(--my) * 100%);
-  /* No mix-blend-mode here: a blended child forces its parent to form a
-     backdrop group, which flattens .card-front out of preserve-3d and
-     collapses the layered depth below. Over a card this dark, screen
-     blending of an 0.08-alpha gradient is indistinguishable from normal
-     compositing anyway. */
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.3s;
 }
 
-.card-container:hover .card-front .holo-overlay {
-  opacity: 1;
-}
-
-/* backface-visibility is unreliable in this preserve-3d setup,
-   so force-hide the non-active face's overlays via flip state. */
-.card.is-flipped .card-front .holo-overlay,
-.card.is-flipped .card-front .specular-highlight {
-  opacity: 0 !important;
-}
-
-/* ───────────────────────────────────────────
-   Specular Highlight
-   ─────────────────────────────────────────── */
-
-.specular-highlight {
-  z-index: 4;
-  background: radial-gradient(
-    circle at calc(var(--mx) * 100%) calc(var(--my) * 100%),
-    rgba(255, 255, 255, 0.2) 0%,
-    transparent 55%
-  );
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.card-container:hover .card-front .specular-highlight {
-  opacity: 1;
-}
-
-/* ───────────────────────────────────────────
-   Noise Texture Overlay
-   ─────────────────────────────────────────── */
-
-.noise-overlay {
-  z-index: 5;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 128px 128px;
-}
-
-/* ───────────────────────────────────────────
-   Prismatic Edge Glow
-   Separate element inside .card, pushed back in 3D
-   so it sits behind both card faces but bleeds around
-   the edges as a rainbow glow.
-   ─────────────────────────────────────────── */
-
-.card-edge-glow {
-  position: absolute;
+.card-front::before {
   inset: -2px;
-  border-radius: calc(var(--card-radius) + 2px);
-  transform: translateZ(-1px);
-  pointer-events: none;
   background: conic-gradient(
     from var(--edge-hue, 0deg),
-    #ff0000, #ff8800, #ffff00, #00ff00,
-    #00ffff, #0088ff, #8800ff, #ff00ff, #ff0000
+    red, #f80, yellow, lime, cyan, #08f, #80f, magenta, red
   );
-  opacity: 0;
-  transition: opacity 0.4s ease;
   filter: blur(6px);
 }
 
-.card-container:hover .card-edge-glow {
-  opacity: 0.5;
+.card-front::after {
+  background:
+    radial-gradient(circle at calc(var(--mx) * 100%) calc(var(--my) * 100%),
+      #ffffff30, transparent 55%),
+    linear-gradient(125deg, #ff000015, #ffdf0015, #00ffff15, #7722ff15, #ff007715)
+      calc(var(--mx) * 100%) calc(var(--my) * 100%) / 200% 200%;
 }
 
-.card.is-flipped .card-edge-glow {
-  opacity: 0 !important;
+@media (hover: hover) {
+  .card-container:hover .card-front:not([inert])::before { opacity: 0.2; }
+  .card-container:hover .card-front:not([inert])::after { opacity: 1; }
 }
-
-/* ───────────────────────────────────────────
-   Front Face Content
-   ─────────────────────────────────────────── */
 
 .card-front .card-content {
-  justify-content: center;
   align-items: center;
-  text-align: center;
   gap: 8px;
+  padding: 40px 16px;
+  z-index: 1;
+}
+
+.card-front .flip-hint {
+  position: absolute;
+  bottom: 10px;
+  z-index: 1;
 }
 
 .monogram {
@@ -313,79 +175,47 @@ body {
   border-radius: 6px;
   margin-bottom: 12px;
   line-height: 0;
-  display: inline-block;
+}
+
+.monogram-svg {
+  width: 48px;
+  height: 17px;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.25);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .monogram-tooltip {
   position: absolute;
   bottom: calc(100% + 14px);
   left: 50%;
-  transform: translateX(-50%) translateY(6px);
-  width: 280px;
-  padding: 14px 16px;
+  transform: translateX(-50%);
+  width: min(280px, 85vw);
+  padding: 12px 14px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(25, 25, 50, 0.92), rgba(18, 18, 40, 0.96));
+  background: linear-gradient(135deg, #191932, #121228);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
   font-size: 12px;
   line-height: 1.6;
-  color: rgba(200, 200, 220, 0.8);
-  text-align: center;
+  color: rgba(200, 200, 220, 0.9);
   letter-spacing: 0.3px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.3s ease, transform 0.3s ease;
-  z-index: 20;
-}
-
-/* Arrow pointing down from tooltip */
-.monogram-tooltip::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  border: 6px solid transparent;
-  border-top-color: rgba(22, 22, 42, 0.94);
+  transition: opacity 0.2s;
 }
 
 .monogram:hover .monogram-tooltip {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
 }
 
-.monogram-svg {
-  width: 48px;
-  height: 17px;
-  overflow: visible;
-}
-
-.mono-stroke {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.25);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 50;
-  stroke-dashoffset: 50;
-  animation: drawStroke 0.5s ease forwards;
-}
-
-.mono-a-bar {
-  stroke-dasharray: 25;
-  stroke-dashoffset: 25;
-}
-
-.mono-a-left  { animation-delay: 0.8s; }
-.mono-a-right { animation-delay: 1.0s; }
-.mono-a-bar   { animation-delay: 1.15s; animation-duration: 0.3s; }
-.mono-v-left  { animation-delay: 1.25s; }
-.mono-v-right { animation-delay: 1.45s; }
-
-@keyframes drawStroke {
-  to { stroke-dashoffset: 0; }
+@media (max-height: 360px) {
+  .monogram-tooltip {
+    bottom: auto;
+    top: calc(100% + 6px);
+  }
 }
 
 .name {
@@ -393,112 +223,33 @@ body {
   font-weight: 700;
   letter-spacing: 1px;
   color: #dddde8;
-}
-
-.name .initial {
-  color: #8bb8e0;
-}
-
-.title {
-  font-size: 14px;
-  font-weight: 400;
-  color: rgba(200, 200, 220, 0.7);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  margin-top: 4px;
-  min-height: 1.4em;
-}
-
-.title.typing-cursor::after {
-  content: '|';
-  animation: cursorBlink 0.6s step-end infinite;
-  margin-left: 1px;
-}
-
-@keyframes cursorBlink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
-/* ───────────────────────────────────────────
-   Layered Depth (front face)
-
-   Each front-face layer sits at its own Z offset, so tilting the card
-   slides the layers against each other instead of rotating a flat
-   image. Purely a transform, so it rides the existing composited
-   rotation at no extra cost.
-   ─────────────────────────────────────────── */
-
-.monogram {
-  transform: translateZ(34px);
-}
-
-.card-front .name {
-  transform: translateZ(22px);
   text-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
 }
 
-.card-front .title {
-  transform: translateZ(13px);
+.initial { color: #8bb8e0; }
+
+.title {
+  font-size: 14px;
+  color: rgba(200, 200, 220, 0.75);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 4px;
+  line-height: 1.4;
   text-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
 }
 
-.card-front .flip-hint {
-  transform: translateX(-50%) translateZ(7px);
+/* Back */
+.card-back {
+  background:
+    linear-gradient(170deg, #ffffff0d, #ffffff03 40%, transparent),
+    linear-gradient(135deg, #121222, #0e0e1e);
+  padding: 21px 30px 10px;
+  gap: 10px;
 }
-
-/* The tooltip has to clear the monogram it is anchored to. */
-.monogram-tooltip {
-  transform: translateX(-50%) translateY(6px) translateZ(20px);
-}
-
-.monogram:hover .monogram-tooltip {
-  transform: translateX(-50%) translateY(0) translateZ(20px);
-}
-
-/* ───────────────────────────────────────────
-   Flip Hint
-   ─────────────────────────────────────────── */
-
-.flip-hint {
-  position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 12;
-  appearance: none;
-  -webkit-appearance: none;
-  background: none;
-  border: 0;
-  border-radius: 4px;
-  padding: 2px 4px;
-  font: inherit;
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.2);
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.3s;
-}
-
-.flip-hint:hover,
-.flip-hint:focus-visible {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.flip-hint:focus-visible {
-  outline: 1px solid rgba(255, 255, 255, 0.35);
-  outline-offset: 3px;
-}
-
-/* ───────────────────────────────────────────
-   Back Face Content
-   ─────────────────────────────────────────── */
 
 .card-back .card-content {
-  justify-content: flex-start;
-  padding: 24px 30px;
-  gap: 14px;
+  gap: 11px;
+  margin-bottom: auto;
 }
 
 .back-section h2 {
@@ -506,18 +257,21 @@ body {
   font-weight: 600;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: rgba(200, 200, 220, 0.4);
+  color: rgba(200, 200, 220, 0.65);
   margin-bottom: 4px;
 }
 
 /* Contact */
 .contact-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
 .contact-link {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -532,11 +286,8 @@ body {
 }
 
 .copy-email-btn {
-  background: none;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-  padding: 3px 5px;
-  cursor: pointer;
+  padding: 4px 5px;
   color: rgba(200, 200, 220, 0.5);
   display: inline-flex;
   align-items: center;
@@ -565,9 +316,21 @@ body {
   border-color: rgba(74, 222, 128, 0.3);
 }
 
+.copy-status:not(:empty) {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  z-index: 1;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #292940;
+  font-size: 12px;
+}
+
 /* Social Links */
 .social-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
 }
 
@@ -579,7 +342,6 @@ body {
 
 .social-links a:hover {
   color: #ffffff;
-  transform: translateY(-2px);
 }
 
 /* Skills Chips */
@@ -598,156 +360,16 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: rgba(200, 200, 220, 0.8);
   letter-spacing: 0.5px;
-  opacity: 0;
-  transform: scale(0.85);
-  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
-/* ───────────────────────────────────────────
-   Back Face Entrance Animations
-   ─────────────────────────────────────────── */
-
-.card-back .back-section {
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 0.4s ease, transform 0.4s ease;
-}
-
-.card.is-flipped .back-section {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.card.is-flipped .back-section:nth-child(1) { transition-delay: 0.15s; }
-.card.is-flipped .back-section:nth-child(2) { transition-delay: 0.25s; }
-.card.is-flipped .back-section:nth-child(3) { transition-delay: 0.35s; }
-
-/* Skill chips: staggered pop-in driven by per-element --i index */
-.card.is-flipped .chip {
-  opacity: 1;
-  transform: scale(1);
-  transition-delay: calc(0.50s + var(--i, 0) * 0.03s);
-}
-
-/* ───────────────────────────────────────────
-   Entrance Animation
-   ─────────────────────────────────────────── */
-
-@keyframes cardEntrance {
-  0% {
-    opacity: 0;
-    transform: translateY(40px) rotateX(15deg) scale(0.9);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) rotateX(0deg) scale(1);
-  }
-}
-
-/* ───────────────────────────────────────────
-   Responsive
-   ─────────────────────────────────────────── */
 
 @media (max-width: 480px) {
-  .card-container {
-    width: 340px;
-    height: 220px;
-  }
-
-  .name {
-    font-size: 22px;
-  }
-
-  .card-content {
-    padding: 24px 24px;
-  }
-
-  .card-back .card-content {
-    padding: 18px 22px;
-  }
-
-  .back-section h2 {
-    font-size: 9px;
-  }
-
-  .contact-link {
-    font-size: 12px;
-  }
-
-  .chip {
-    font-size: 10px;
-    padding: 2px 8px;
-  }
-
-  .card-back .flip-hint {
-    display: none;
-  }
-
-  .chip:nth-child(n+11) {
-    display: none;
-  }
-
-  .monogram-tooltip {
-    width: 240px;
-    font-size: 11px;
-    padding: 12px 14px;
-  }
-}
-
-@media (max-width: 380px) {
-  .card-container {
-    width: 300px;
-    height: 200px;
-  }
-
-  .name {
-    font-size: 20px;
-  }
-
-  .monogram {
-    padding: 4px 10px;
-  }
-
-  .monogram-svg {
-    width: 40px;
-    height: 14px;
-  }
-}
-
-/* ───────────────────────────────────────────
-   Reduced Motion
-   ─────────────────────────────────────────── */
-
-@media (prefers-reduced-motion: reduce) {
-  body {
-    animation: none;
-  }
-
-  /* cardEntrance starts at opacity 0, so cancelling it needs an explicit
-     reset or the card never appears. */
-  .card-container {
-    animation: none;
-    opacity: 1;
-  }
-
-  .mono-stroke {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-
-  .card-back .back-section {
-    transition: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  .chip {
-    transition: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  .monogram-tooltip {
-    transition: none;
-  }
+  .card-container { max-width: 340px; }
+  .card { min-height: 220px; }
+  .name { font-size: 22px; }
+  .monogram { padding: 5px 10px; }
+  .card-back { padding: 16px 18px 8px; gap: 8px; }
+  .card-back .card-content { gap: 8px; }
+  .contact-link { font-size: 12px; }
+  .skills-chips { gap: 4px; }
+  .chip { font-size: 10px; padding: 2px 7px; }
 }

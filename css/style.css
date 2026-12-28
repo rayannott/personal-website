@@ -51,13 +51,28 @@ button {
 }
 
 @keyframes enter {
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(36px) rotate(-4deg) scale(0.9); }
 }
 
-/* Both faces size the same grid cell. Only the faces rotate during a flip. */
+/* A single reversible transition drives the turn, lift, edge and reflection. */
+@property --turn {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 .card {
   --mx: 0.5;
   --my: 0.5;
+  --turn: 0;
+  --angle: calc(var(--turn) * 180deg);
+  --lift: sin(var(--angle));
+  --swing: translateY(calc(-10px * var(--lift)))
+           translateZ(calc(70px * var(--lift)))
+           rotateZ(calc(-5deg * var(--lift)))
+           rotateX(calc(-6deg * var(--lift)))
+           rotateY(var(--angle));
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 260px;
@@ -66,6 +81,11 @@ button {
              rotateY(calc((var(--mx) - 0.5) * 20deg));
 }
 
+.card:has(.card-front[inert]) {
+  --turn: 1;
+}
+
+/* Both faces size the same grid cell. */
 .card-face {
   grid-area: 1 / 1;
   position: relative;
@@ -80,17 +100,91 @@ button {
     0 25px 60px rgba(0, 0, 0, 0.45),
     0 0 30px rgba(80, 100, 180, 0.04),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  transform: rotateY(0deg);
+  transform: var(--swing);
 }
 
-.card-front[inert] { transform: rotateY(180deg); }
-.card-back[inert] { transform: rotateY(-180deg); }
+.card-back {
+  transform: var(--swing) rotateY(180deg);
+}
+
+.card::before,
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--lift);
+}
+
+/* The left edge faces the viewer halfway through the turn. */
+.card::before {
+  inset-block: 14px;
+  transform: var(--swing) translateX(-50%) rotateY(-90deg) scaleX(0.009);
+  background: linear-gradient(#869bfa, #e1fbff 40%, #a898fa, #564ab5);
+}
+
+.card::after {
+  transform: var(--swing) translateZ(calc(1px - 2px * var(--turn)));
+  border-radius: 16px;
+  background: linear-gradient(110deg, transparent 35%, #81acff26 44%,
+    #e8ffff66 50%, #ba8aff26 56%, transparent 65%);
+  background-size: 250% 100%;
+  background-position: calc(100% * var(--turn)) center;
+  box-shadow: inset 0 0 0 1px #cee8ffaa, 0 0 28px #887aff55;
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .card-container { animation: enter 0.6s ease-out; }
-  .card { transition: transform 180ms ease-out; }
-  .card-face { transition: transform 550ms ease-in-out; }
+  .card-container { animation: enter 800ms cubic-bezier(0.2, 0.85, 0.25, 1.15); }
+  .card {
+    transition: transform 180ms ease-out, --turn 780ms cubic-bezier(0.36, 0, 0.22, 1.24);
+  }
   .social-links a:hover { transform: translateY(-2px); }
+
+  .monogram-svg path {
+    stroke-dasharray: 1;
+    animation: draw 520ms ease-out 240ms backwards;
+  }
+  .monogram-svg path:nth-child(2) { animation-delay: 550ms; animation-duration: 200ms; }
+  .monogram-svg path:nth-child(3) { animation-delay: 680ms; }
+  .name { animation: rise 550ms ease-out 360ms backwards; }
+  .title { animation: reveal 850ms ease-in-out 720ms backwards; }
+  .card-front .flip-hint { animation: rise 500ms ease-out 1200ms backwards; }
+
+  @media (max-height: 380px) {
+    .card-container { perspective: 2400px; }
+    .card { --swing: rotateY(var(--angle)); }
+  }
+
+  /* Delay the reset until the back has turned away. */
+  .back-section,
+  .chip {
+    transition: opacity 240ms, transform 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+    transition-delay: 220ms;
+  }
+  .back-section:nth-child(2) { transition-delay: 290ms; }
+  .back-section:nth-child(3) { transition-delay: 360ms; }
+  .chip { transition-delay: calc(380ms + var(--index) * 26ms); }
+  .card-back[inert] :is(.back-section, .chip) {
+    opacity: 0;
+    transform: translateY(6px);
+    transition-delay: 300ms;
+  }
+  .card-back[inert] .chip { transform: scale(0.75); }
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  70% { stroke: #a4d5ff; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
 
 .card-content {

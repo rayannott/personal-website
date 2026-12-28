@@ -34,7 +34,7 @@
   const TAU = Math.PI * 2;
 
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  let frameId;
+  let frameId, lastTime;
 
   // One pre-built colour string per opacity bucket, so the render loop
   // never concatenates a style.
@@ -72,10 +72,14 @@
   }
 
   function createParticle(x, y, speed) {
+    const direction = Math.random() * TAU;
+    const dx = Math.cos(direction);
+    const dy = Math.sin(direction);
+    const drift = 0.05 + Math.random() * 0.1;
     return {
       x, y,
-      vx: (Math.random() - 0.5) * speed,
-      vy: (Math.random() - 0.5) * speed,
+      vx: dx * speed, vy: dy * speed,
+      driftX: dx * drift, driftY: dy * drift,
       r: MIN_RADIUS + Math.random() * (MAX_RADIUS - MIN_RADIUS),
     };
   }
@@ -87,7 +91,7 @@
       particles.push(createParticle(
         x + Math.cos(angle) * distance,
         y + Math.sin(angle) * distance,
-        1.2
+        0.6
       ));
     }
     // Retire old click particles, keeping the ambient field intact.
@@ -96,7 +100,8 @@
     }
   }
 
-  function update() {
+  function update(step) {
+    const damping = 0.99 ** step;
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
 
@@ -106,17 +111,16 @@
       const dist = Math.sqrt(dx * dx + dy * dy);
       if (dist < MOUSE_RADIUS && dist > 0) {
         const force =
-          ((MOUSE_RADIUS - dist) / MOUSE_RADIUS) * MOUSE_REPEL_FORCE;
+          ((MOUSE_RADIUS - dist) / MOUSE_RADIUS) * MOUSE_REPEL_FORCE * step;
         p.vx += (dx / dist) * force;
         p.vy += (dy / dist) * force;
       }
 
-      // Damping
-      p.vx *= 0.995;
-      p.vy *= 0.995;
-
-      p.x += p.vx;
-      p.y += p.vy;
+      // Only the impulse decays. Ambient drift continues at rest.
+      p.vx *= damping;
+      p.vy *= damping;
+      p.x += (p.driftX + p.vx) * step;
+      p.y += (p.driftY + p.vy) * step;
 
       // Wrap around edges
       if (p.x < -10) p.x = width + 10;
@@ -175,14 +179,17 @@
     }
   }
 
-  function frame() {
-    update();
+  function frame(time) {
+    // Scale to 60 Hz and cap the jump after returning to a background tab.
+    update(Math.min((time - lastTime) * 0.06, 3));
+    lastTime = time;
     draw();
     frameId = requestAnimationFrame(frame);
   }
 
   function syncMotion() {
     cancelAnimationFrame(frameId);
+    lastTime = performance.now();
     if (!motion.matches) frameId = requestAnimationFrame(frame);
   }
 
@@ -208,7 +215,7 @@
 
   resize();
   for (let i = 0; i < PARTICLE_COUNT; i++) {
-    particles.push(createParticle(Math.random() * width, Math.random() * height, 0.4));
+    particles.push(createParticle(Math.random() * width, Math.random() * height, 0));
   }
   draw();
   syncMotion();

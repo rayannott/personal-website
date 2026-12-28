@@ -10,6 +10,10 @@
   const status = back.querySelector(".copy-status");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
+  back.querySelectorAll(".chip").forEach((chip, index) => {
+    chip.style.setProperty("--index", index);
+  });
+
   function resetTilt() {
     card.style.removeProperty("--mx");
     card.style.removeProperty("--my");
